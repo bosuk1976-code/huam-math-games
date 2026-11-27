@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>후암초 3학년 2학기 나눗셈 게임 놀이터</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #eef6ff 0%, #fff7ea 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      color: #1f2937;
+    }
+    .container {
+      width: 100%;
+      max-width: 780px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+    .subtitle {
+      font-size: 1rem;
+      color: #4b5563;
+      margin-bottom: 28px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 26px 20px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      border: 2px solid transparent;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card:hover, .card:active {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 30px rgba(37, 99, 235, 0.15);
+      border-color: #60a5fa;
+    }
+    .emoji {
+      font-size: 3.2rem;
+      margin-bottom: 12px;
+    }
+    .card h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+    .card p {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: #4b5563;
+      margin-bottom: 18px;
+    }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #ffffff;
+      background: #2563eb;
+    }
+    .card.meteor .btn { background: #7c3aed; }
+    .card.jump .btn { background: #059669; }
+    footer {
+      margin-top: 28px;
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="badge">후암초등학교 3학년 2학기 수학 · 나눗셈</div>
+    <h1>나눗셈 게임 놀이터</h1>
+    <p class="subtitle">하고 싶은 게임을 골라 단계를 선택해 보세요!</p>
+
+    <div class="grid">
+      <a class="card brick" href="division-brick-breaker.html">
+        <div>
+          <div class="emoji">🧱</div>
+          <h2>나눗셈 벽돌깨기</h2>
+          <p>공을 튕겨 정답 숫자 벽돌이나 맞는 나눗셈 식을 깨 보세요!</p>
+        </div>
+        <span class="btn">게임 시작하기</span>
+      </a>
+
+      <a class="card meteor" href="division-meteor-shooter.html">
+        <div>
+          <div class="emoji">🚀</div>
+          <h2>나눗셈 운석 슈팅</h2>
+          <p>내려오는 숫자 별똥별 중 정답을 골라 우주선으로 쏘세요!</p>
+        </div>
+        <span class="btn">게임 시작하기</span>
+      </a>
+
+      <a class="card jump" href="division-jump-run.html">
+        <div>
+          <div class="emoji">🏃</div>
+          <h2>나눗셈 점프 런</h2>
+          <p>달리면서 정답이 적힌 구름 발판으로 점프해 코인을 모아요!</p>
+        </div>
+        <span class="btn">게임 시작하기</span>
+      </a>
+    </div>
+
+    <footer>1단계(기초) · 2단계(내림/나머지) · 3단계(세 자리 수) 모두 선택 가능</footer>
+  </div>
+</body>
+</html>
