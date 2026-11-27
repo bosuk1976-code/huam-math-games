@@ -26,8 +26,10 @@
     padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 0;
     pointer-events:none;
   }
-  #hud{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  #hud{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; row-gap:6px; }
   .hudSide{ display:flex; align-items:center; gap:6px; min-width:0; }
+  .chip .ico{ margin-right:1px; font-size:12px; }
+  .chip .lbl{ margin-right:2px; opacity:0.85; }
   .chip{
     display:inline-flex; align-items:center; gap:5px;
     padding:6px 11px; border-radius:999px; font-size:13px; font-weight:700;
@@ -59,7 +61,7 @@
 
   /* ---------- 문제판 ---------- */
   #problemPanel{
-    pointer-events:none; max-width:min(94vw, 780px); width:max-content;
+    pointer-events:none; max-width:min(94vw, 1100px); width:max-content;
     padding:7px 24px 11px; border-radius:20px; text-align:center;
     background:rgba(255,255,255,0.12);
     border:2px solid rgba(255,255,255,0.28);
@@ -69,7 +71,7 @@
   .pTop{ font-size:12px; font-weight:700; letter-spacing:0.04em; color:rgba(255,255,255,0.7); }
   .pTop b{ color:#fff; }
   .pExpr{
-    font-size:clamp(26px,6.4vw,46px); font-weight:900; letter-spacing:0.01em; line-height:1.28;
+    font-size:clamp(26px,5.2vw,72px); font-weight:900; letter-spacing:0.01em; line-height:1.28;
     display:flex; align-items:baseline; justify-content:center; gap:0.14em;
     text-shadow:0 3px 12px rgba(30,10,70,0.5); white-space:nowrap;
   }
@@ -187,9 +189,10 @@
   .riMine{ font-size:11.5px; color:rgba(255,255,255,0.6); width:100%; }
   .emptyReview{ font-size:13.5px; color:rgba(255,255,255,0.75); padding:10px; text-align:center; background:rgba(142,242,212,0.12); border-radius:12px; }
 
-  @media (max-width:420px){
+  @media (max-width:430px){
     .chip{ padding:5px 9px; font-size:12px; }
     .chip b{ font-size:13.5px; }
+    .chip .lbl, .lvSub{ display:none; }
     .hearts svg{ width:17px; height:17px; }
     .iconBtn{ width:32px; height:32px; font-size:14px; }
     #problemPanel{ padding:6px 16px 9px; border-radius:16px; }
@@ -208,11 +211,11 @@
 <div id="topArea" class="hidden">
   <div id="hud">
     <div class="hudSide">
-      <span class="chip level" id="levelChip">1단계 · 기초</span>
-      <span class="chip score">점수 <b id="scoreVal">0</b></span>
+      <span class="chip level" id="levelChip"><b id="lvNum">1단계</b><span class="lvSub" id="lvSub"> · 기초</span></span>
+      <span class="chip score"><span class="ico">⭐</span><span class="lbl">점수</span><b id="scoreVal">0</b></span>
     </div>
     <div class="hudSide">
-      <span class="chip combo" id="comboChip">콤보 <b id="comboVal">0</b></span>
+      <span class="chip combo" id="comboChip"><span class="ico">🔥</span><span class="lbl">콤보</span><b id="comboVal">0</b></span>
       <div class="hearts" id="hearts"></div>
       <button class="iconBtn" id="soundBtn" type="button" aria-label="소리 켜기/끄기" title="소리 (M)">🔊</button>
       <button class="iconBtn" id="pauseBtn" type="button" aria-label="일시정지" title="일시정지 (P)">⏸</button>
@@ -563,7 +566,8 @@ function buildHearts(){
 
 function updateHud(){
   var L = LEVELS[G.level];
-  if (el('levelChip')) el('levelChip').textContent = L.id + '단계 · ' + L.short;
+  if (el('lvNum')) el('lvNum').textContent = L.id + '단계';
+  if (el('lvSub')) el('lvSub').textContent = ' · ' + L.short;
   if (el('scoreVal')) el('scoreVal').textContent = G.score;
   if (el('comboVal')) el('comboVal').textContent = G.combo;
   for (var i=0;i<heartEls.length;i++){
@@ -650,7 +654,11 @@ function nextProblem(){
 }
 
 function meteorRadius(n){
-  return clamp(Math.min(W/(n*2.9), H*0.05), 21, 46);
+  return clamp(Math.min(W/(n*2.7), H*0.075), 21, 74);
+}
+
+function shipScale(){
+  return clamp(H/720, 0.85, 1.9);
 }
 
 function spawnMeteors(){
@@ -689,7 +697,7 @@ function spawnMeteors(){
 function fireAt(tx, ty){
   if (G.state !== 'playing' || G.locked) return;
   var sh = G.ship;
-  var ox = sh.x, oy = shipY - 26;
+  var ox = sh.x, oy = shipY - 26*shipScale();
   var target = null, best = 1e9;
   for (var i=0;i<G.meteors.length;i++){
     var m = G.meteors[i];
@@ -1128,7 +1136,7 @@ function drawBullets(){
 function drawShip(){
   var x = G.ship.x, y = shipY;
   var t = clock;
-  var scale = clamp(H/760, 0.82, 1.15);
+  var scale = shipScale();
 
   ctx.save();
   ctx.translate(x, y);
@@ -1326,6 +1334,7 @@ function resumeGame(){
 function endGame(){
   recordMistake();
   G.state = 'result';
+  el('pauseScreen').classList.add('hidden');
   Sfx.over();
   renderResult();
   el('resultScreen').classList.remove('hidden');

@@ -538,11 +538,11 @@ function makeDistractors(p, count){
 
   var band = (p.ask === 'r') ? Math.max(4, b + 2) : Math.max(6, Math.round(ans * 0.65));
 
-  function add(v){
+  function add(v, force){
     v = Math.round(v);
     if (!isFinite(v) || v < 0) return;
     if (p.ask === 'r' && v > 99) return;
-    if (Math.abs(v - ans) > band) return;
+    if (!force && Math.abs(v - ans) > band) return;
     if (seen[v]) return;
     seen[v] = 1;
     pool.push(v);
@@ -551,12 +551,14 @@ function makeDistractors(p, count){
   if (p.ask === 'r') {
     add(ans + 1); add(ans - 1); add(b - 1); add(b); add(ans + 2);
     add(ans - 2); add(ans + b); add(b - 2); add(ans + 3); add(0);
+    add(p.q, true);
   } else {
     add(ans + 1); add(ans - 1); add(ans + 2); add(ans - 2);
-    add(ans + 10); add(ans - 10); add(ans + 3); add(ans - 3);
+    add(ans + 10, true); add(ans - 10, true); add(ans + 3); add(ans - 3);
     if (b > 1) add(Math.round(p.a / (b - 1)) - 1);
     if (b < 9) add(Math.round(p.a / (b + 1)));
     add(ans + b); add(ans - b);
+    if (p.r > 0) add(p.r, true);
   }
 
   shuffle(pool);
@@ -1002,7 +1004,7 @@ function onObstacle(){
   player.invuln = 1.5;
   feedback = {
     text: '쿵!',
-    sub: '돌구름이에요 · 정답은 ' + problem.answer,
+    sub: '돌구름! 정답은 ' + problem.answer,
     color: '#b06a00',
     t: 0,
     dur: 1.4
@@ -1382,12 +1384,21 @@ function drawGround(){
 function drawGate(g){
   var x = g.x;
 
+  // 부드러운 빛 기둥 (가로·세로로 서서히 사라짐)
   var bg = ctx.createLinearGradient(x - 54, 0, x + 54, 0);
   bg.addColorStop(0, 'rgba(255,255,255,0)');
-  bg.addColorStop(0.5, 'rgba(255,255,255,.42)');
+  bg.addColorStop(0.5, 'rgba(255,255,255,1)');
   bg.addColorStop(1, 'rgba(255,255,255,0)');
+  var sl = 12, yTop = 168, yBot = 528;
+  var segH = (yBot - yTop) / sl;
+  ctx.save();
   ctx.fillStyle = bg;
-  ctx.fillRect(x - 54, 150, 108, 400);
+  for (var si = 0; si < sl; si++) {
+    var mid = (si + 0.5) / sl;
+    ctx.globalAlpha = 0.30 * Math.sin(Math.PI * mid);
+    ctx.fillRect(x - 54, yTop + segH * si, 108, segH + 1);
+  }
+  ctx.restore();
 
   ctx.save();
   ctx.setLineDash([9, 11]);
@@ -1704,7 +1715,12 @@ function drawFeedback(){
 
   ctx.font = '900 52px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
   var wm = ctx.measureText(feedback.text).width;
-  var pw = Math.max(250, wm + 110);
+  var wmSub = 0;
+  if (feedback.sub) {
+    ctx.font = '800 24px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
+    wmSub = ctx.measureText(feedback.sub).width;
+  }
+  var pw = Math.max(250, Math.max(wm, wmSub) + 110);
   var ph = feedback.sub ? 124 : 92;
 
   ctx.shadowColor = 'rgba(30,60,120,.25)';
@@ -1921,6 +1937,9 @@ window.__DJ = {
   judge: function(){ judgeGate(); return this.state(); },
   jump: tryJump,
   down: tryDown,
+  pause: pauseGame,
+  resume: resumeGame,
+  overlayHtml: function(){ return document.getElementById('overlay').innerHTML; },
   layout: layout,
   pools: function(){
     return {
