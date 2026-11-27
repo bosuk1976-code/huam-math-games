@@ -53,11 +53,41 @@
   .iconBtn{
     width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
     font-size:16px; line-height:1; cursor:pointer; flex:none;
+    pointer-events:auto;
     background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.22);
     color:#fff; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
     transition:transform .15s, background .15s;
   }
   .iconBtn:active{ transform:scale(0.92); }
+
+  /* ---------- 발사 버튼 · 조작 힌트 ---------- */
+  #fireBtn{
+    position:fixed; right:14px; bottom:calc(env(safe-area-inset-bottom, 0px) + 12px);
+    z-index:7; display:flex; align-items:center; justify-content:center; gap:5px;
+    height:58px; min-width:104px; padding:0 20px; border-radius:999px;
+    font-family:inherit; font-size:19px; font-weight:900; letter-spacing:0.01em; color:#2c1d52;
+    background:linear-gradient(135deg,#ffe38a,#ffb3d9 58%,#9be7ff);
+    border:2.5px solid rgba(255,255,255,0.85);
+    box-shadow:0 10px 24px rgba(255,179,217,0.42), inset 0 2px 0 rgba(255,255,255,0.72);
+    cursor:pointer; touch-action:manipulation;
+    -webkit-user-select:none; user-select:none;
+    transition:transform .1s, box-shadow .15s;
+  }
+  #fireBtn:active, #fireBtn.press{
+    transform:scale(0.93);
+    box-shadow:0 4px 14px rgba(255,179,217,0.5), inset 0 2px 0 rgba(255,255,255,0.72);
+  }
+  #hintBar{
+    position:fixed; left:12px; bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);
+    z-index:6; display:flex; align-items:center; gap:6px;
+    max-width:calc(100vw - 150px); white-space:nowrap; overflow:hidden;
+    padding:9px 14px; border-radius:999px; font-size:12.5px; font-weight:700;
+    background:rgba(255,255,255,0.14); border:1.5px solid rgba(255,255,255,0.24);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.35); pointer-events:none;
+    opacity:1; transition:opacity .6s;
+  }
+  #hintBar.fade{ opacity:0; }
 
   /* ---------- 문제판 ---------- */
   #problemPanel{
@@ -203,10 +233,20 @@
     .howto{ display:none; }
     .sectionLabel{ margin:10px 0 6px; }
   }
+  @media (max-width:430px){
+    #fireBtn{ height:56px; min-width:96px; padding:0 16px; font-size:17px; right:12px; }
+    #hintBar{ font-size:11.5px; padding:7px 11px; }
+  }
+  @media (max-height:520px){
+    #fireBtn{ height:50px; min-width:86px; padding:0 14px; font-size:16px; right:10px; bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); }
+    #hintBar{ font-size:11px; padding:6px 10px; bottom:calc(env(safe-area-inset-bottom, 0px) + 10px); }
+  }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<button id="fireBtn" class="hidden" type="button" aria-label="발사">🚀 발사</button>
+<div id="hintBar" class="hidden">👆 드래그=이동 · 운석 콕!=발사</div>
 
 <div id="topArea" class="hidden">
   <div id="hud">
@@ -243,7 +283,8 @@
     <button class="startBtn" id="startBtn" type="button">우주로 출발! 🚀</button>
 
     <div class="howto">
-      ← → 이동 · <b>스페이스</b> 발사 · <b>운석을 콕!</b> 누르면 그 운석으로 바로 발사<br>
+      ← → / A·D 이동 · <b>스페이스</b> 또는 <b>🚀 발사</b> 버튼으로 발사<br>
+      <b>드래그</b>는 이동만 해요 · 멈춰서 <b>운석을 콕!</b> 누르면 그 운석으로 유도 발사<br>
       정답 운석이 바닥에 닿으면 하트가 하나 줄어요 (하트 5개)
     </div>
   </div>
@@ -423,9 +464,16 @@ function resizeCanvas(){
   G.ship.tx = clamp(G.ship.tx, 34, W-34);
 }
 
+function controlBandHeight(){
+  /* 화면 아래쪽에 발사 버튼이 들어갈 띠 */
+  return (W > H) ? 74 : 82;
+}
+
 function computeLayout(){
   var landscape = W > H;
-  shipY = H - (landscape ? 60 : 78);
+  var hull = 26 * shipScale();        // 우주선 몸통이 아래로 내려오는 만큼
+  var pad = Math.max(landscape ? 70 : 88, controlBandHeight() + hull + 10);
+  shipY = H - pad;
   playBottom = shipY - (landscape ? 46 : 58);
   var bottom = 0;
   var panel = el('problemPanel');
@@ -435,7 +483,7 @@ function computeLayout(){
   }
   if (!bottom) bottom = H * 0.2;
   playTop = bottom + 14;
-  if (playTop > playBottom - 170) playTop = Math.max(playBottom - 170, H*0.16);
+  if (playTop > playBottom - 150) playTop = Math.max(bottom + 4, playBottom - 150);
 }
 
 function buildDecor(){
@@ -527,7 +575,7 @@ function makeDistractors(p, count){
     add(p.q); add(p.b); add(p.r + 2); add(p.b + 1 - p.r); add(p.q + 1);
   } else {
     add(p.q + 1); add(p.q - 1); add(p.q + 2); add(p.q - 2);
-    add(p.q + 10); add(p.q - 10); add(p.q + 5);
+    add(p.q + 10); if (p.q - 10 > 0) add(p.q - 10); add(p.q + 5);
     if (p.r > 0) add(p.r);
     add(p.b); add(p.q + p.b); add(Math.floor(p.q/10)*10);
   }
@@ -612,6 +660,8 @@ function startGame(){
   el('pauseScreen').classList.add('hidden');
   el('topArea').classList.remove('hidden');
   computeLayout();
+  setFireBtnVisible(true);
+  showHint();
 
   G.score = 0; G.combo = 0; G.bestCombo = 0;
   G.hearts = G.maxHearts;
@@ -719,7 +769,7 @@ function fireAt(tx, ty){
   Sfx.shoot();
 }
 
-/* ---------- 맞았을 때 ---------- */
+/* ---------- 맞혔을 때 ---------- */
 function onHit(m, bullet){
   if (m.correct){
     G.locked = true;
@@ -755,7 +805,39 @@ function onHit(m, bullet){
     burst(m.x, m.y, 8, ['#ffffff','#dfe7ff'], 150);
     floater(G.ship.x, shipY - 60, '다시 생각!', '#ffd0e0');
     Sfx.wrong();
+    respawnMeteor(m);
   }
+}
+
+/* ---------- 틀린 운석 대신 새 운석 투입 (소거법 방지) ---------- */
+function uniqueWrongNumber(){
+  var taken = [G.answer];
+  for (var i=0;i<G.meteors.length;i++){
+    var o = G.meteors[i];
+    if (o && !o.dead && o.dying <= 0 && o.fading <= 0) taken.push(o.num);
+  }
+  var cands = makeDistractors(G.problem, 8);
+  for (var j=0;j<cands.length;j++){
+    if (taken.indexOf(cands[j]) === -1) return cands[j];
+  }
+  var v = randInt(1, 60), guard = 0;
+  while (taken.indexOf(v) !== -1 && guard++ < 200) v = randInt(1, 60);
+  return v;
+}
+
+function respawnMeteor(oldM){
+  if (G.locked || G.state !== 'playing') return;
+  var r = oldM.r;
+  var travel = Math.max(80, playBottom - playTop + r*2.4);
+  var dur = SPEEDS[G.speedId].dur * 1.05;
+  G.meteors.push({
+    x:oldM.baseX, baseX:oldM.baseX, y:playTop - r*1.25,
+    r:r, vy: travel/dur,
+    num: uniqueWrongNumber(), correct:false,
+    color: pick(METEOR_COLORS),
+    phase: rand(0,TAU), amp: oldM.amp,
+    rot:0, spin:0, dead:false, dying:0, fading:0, vx:0, vyb:0, scale:1
+  });
 }
 
 /* ---------- 정답 운석이 바닥에 닿았을 때 ---------- */
@@ -777,9 +859,11 @@ function onMiss(m){
   Sfx.hurt();
 
   var p = G.problem;
-  var ansTxt = (p.ask === 'r') ? ('나머지는 ' + p.r + '이에요') :
-               ((p.r > 0) ? (p.q + '이고 나머지는 ' + p.r + '이에요') : (p.q + '이에요'));
-  if (el('pReveal')) el('pReveal').textContent = '정답은 ' + ansTxt;
+  var ansTxt;
+  if (p.ask === 'r') ansTxt = '정답은 나머지 ' + p.r + '이에요 (몫 ' + p.q + ')';
+  else if (p.ask === 'q' && p.r > 0) ansTxt = '정답은 몫 ' + p.q + '이에요 (나머지 ' + p.r + ')';
+  else ansTxt = '정답은 ' + p.q + '이에요';
+  if (el('pReveal')) el('pReveal').textContent = ansTxt;
   m.dead = true;
   G.pendingNext = 1.75;
 }
@@ -1322,6 +1406,7 @@ function drawFlash(){
 function pauseGame(){
   if (G.state !== 'playing') return;
   G.state = 'paused';
+  setFireBtnVisible(false);
   el('pauseScreen').classList.remove('hidden');
   Sfx.ui();
 }
@@ -1329,11 +1414,14 @@ function resumeGame(){
   if (G.state !== 'paused') return;
   el('pauseScreen').classList.add('hidden');
   G.state = 'playing';
+  setFireBtnVisible(true);
   Sfx.resume(); Sfx.ui();
 }
 function endGame(){
   recordMistake();
   G.state = 'result';
+  setFireBtnVisible(false);
+  hideHint();
   el('pauseScreen').classList.add('hidden');
   Sfx.over();
   renderResult();
@@ -1341,6 +1429,8 @@ function endGame(){
 }
 function goHome(){
   G.state = 'start';
+  setFireBtnVisible(false);
+  hideHint();
   el('pauseScreen').classList.add('hidden');
   el('resultScreen').classList.add('hidden');
   el('topArea').classList.add('hidden');
@@ -1392,10 +1482,46 @@ function renderResult(){
 }
 
 /* =========================================================
-   입력
+   입력 — 드래그(이동)와 발사(탭 · 버튼)를 분리
    ========================================================= */
+var DRAG_THRESHOLD = 10;   // 이만큼 움직이면 '드래그 = 이동' 으로 판정 (px)
+var TAP_MAX_MS = 500;      // 이 시간 안에 손을 떼야 '콕 탭'
+
+var ptr = {
+  down:false, id:null,
+  startX:0, startY:0,
+  startT:0, moved:false,
+  meteor:null
+};
+
+function nowMs(){
+  if (window.performance && window.performance.now) return window.performance.now();
+  return Date.now();
+}
+
 function setPointerX(x){
   G.ship.tx = clamp(x, 34, W-34);
+}
+
+function canvasPoint(e){
+  var rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function meteorAtPoint(x, y){
+  var best = null, bd = 1e9;
+  for (var i=0;i<G.meteors.length;i++){
+    var m = G.meteors[i];
+    if (m.dead || m.dying > 0 || m.fading > 0) continue;
+    var d = Math.hypot(m.x - x, m.y - y);
+    if (d <= m.r * 1.25 && d < bd){ bd = d; best = m; }
+  }
+  return best;
+}
+
+function fireStraight(){
+  if (G.state !== 'playing') return;
+  fireAt(G.ship.x, 0);
 }
 
 function bindInput(){
@@ -1405,7 +1531,7 @@ function bindInput(){
     else if (k === 'ArrowRight' || k === 'd' || k === 'D'){ G.keys.right = true; e.preventDefault(); }
     else if (k === ' ' || k === 'Spacebar'){
       e.preventDefault();
-      if (G.state === 'playing') fireAt(G.ship.x, 0);
+      fireStraight();
     }
     else if (k === 'p' || k === 'P' || k === 'Escape'){
       if (G.state === 'playing'){ pauseGame(); }
@@ -1419,25 +1545,54 @@ function bindInput(){
     if (k === 'ArrowRight' || k === 'd' || k === 'D') G.keys.right = false;
   });
 
+  /* 손가락/마우스를 내리기만 해서는 발사하지 않는다. */
   canvas.addEventListener('pointerdown', function(e){
     Sfx.init(); Sfx.resume();
     if (G.state !== 'playing') return;
-    var rect = canvas.getBoundingClientRect();
-    var x = e.clientX - rect.left;
-    var y = e.clientY - rect.top;
-    setPointerX(x);
-    fireAt(x, y);
+    if (ptr.down) return;                 // 두 번째 손가락은 무시
+    var p = canvasPoint(e);
+    ptr.down = true;
+    ptr.id = (e.pointerId !== undefined) ? e.pointerId : null;
+    ptr.startX = p.x; ptr.startY = p.y;
+    ptr.startT = nowMs();
+    ptr.moved = false;
+    ptr.meteor = meteorAtPoint(p.x, p.y);  // 누른 자리에 있던 운석을 기억
     if (canvas.setPointerCapture && e.pointerId !== undefined){
       try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     }
-  });
+    if (e.preventDefault) e.preventDefault();
+  }, { passive:false });
 
   canvas.addEventListener('pointermove', function(e){
     if (G.state !== 'playing') return;
-    if (e.pointerType && e.pointerType !== 'mouse' && !e.buttons) return;
-    var rect = canvas.getBoundingClientRect();
-    setPointerX(e.clientX - rect.left);
-  });
+    if (ptr.down && ptr.id !== null && e.pointerId !== undefined && e.pointerId !== ptr.id) return;
+    var p = canvasPoint(e);
+    if (ptr.down){
+      if (!ptr.moved){
+        if (Math.hypot(p.x - ptr.startX, p.y - ptr.startY) >= DRAG_THRESHOLD) ptr.moved = true;
+      }
+      if (ptr.moved) setPointerX(p.x);     // 드래그 중: 이동만
+    } else if (e.pointerType === 'mouse' || !e.pointerType){
+      setPointerX(p.x);                    // PC 마우스는 올리기만 해도 이동
+    }
+  }, { passive:false });
+
+  function finishPointer(e, canceled){
+    if (!ptr.down) return;
+    if (ptr.id !== null && e.pointerId !== undefined && e.pointerId !== ptr.id) return;
+    var wasMoved = ptr.moved;
+    var held = nowMs() - ptr.startT;
+    var downMeteor = ptr.meteor;
+    ptr.down = false; ptr.id = null; ptr.moved = false; ptr.meteor = null;
+    if (canceled || G.state !== 'playing') return;
+    if (wasMoved) return;                  // 드래그였으면 절대 발사하지 않음
+    if (held > TAP_MAX_MS) return;         // 길게 누르는 것은 탭이 아님
+    var p = canvasPoint(e);
+    var m = meteorAtPoint(p.x, p.y) || downMeteor;
+    if (m && !m.dead && m.dying <= 0 && m.fading <= 0) fireAt(m.x, m.y);
+  }
+  canvas.addEventListener('pointerup', function(e){ finishPointer(e, false); });
+  canvas.addEventListener('pointercancel', function(e){ finishPointer(e, true); });
 
   window.addEventListener('contextmenu', function(e){
     if (e.target === canvas) e.preventDefault();
@@ -1453,6 +1608,51 @@ function bindInput(){
 function toggleSound(){
   var on = Sfx.toggle();
   el('soundBtn').textContent = on ? '🔊' : '🔇';
+}
+
+/* ---------- 발사 버튼 (모바일·태블릿) ---------- */
+var lastFirePress = 0;
+function handleFirePress(e){
+  if (e){ if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
+  Sfx.init(); Sfx.resume();
+  var t = nowMs();
+  if (t - lastFirePress < 70) return;   // pointerdown 과 click 중복 방지
+  lastFirePress = t;
+  if (G.state !== 'playing') return;
+  fireStraight();
+  var fb = el('fireBtn');
+  if (fb && fb.classList){
+    fb.classList.add('press');
+    setTimeout(function(){ fb.classList.remove('press'); }, 130);
+  }
+}
+
+function setFireBtnVisible(v){
+  var fb = el('fireBtn');
+  if (fb && fb.classList) fb.classList.toggle('hidden', !v);
+}
+
+/* ---------- 첫 판 조작 힌트 ---------- */
+var hintTimer1 = 0, hintTimer2 = 0;
+function showHint(){
+  var h = el('hintBar');
+  if (!h || !h.classList) return;
+  h.classList.remove('hidden');
+  h.classList.remove('fade');
+  if (hintTimer1) clearTimeout(hintTimer1);
+  if (hintTimer2) clearTimeout(hintTimer2);
+  hintTimer1 = setTimeout(function(){
+    h.classList.add('fade');
+    hintTimer2 = setTimeout(function(){ h.classList.add('hidden'); }, 700);
+  }, 4200);
+}
+function hideHint(){
+  var h = el('hintBar');
+  if (!h || !h.classList) return;
+  if (hintTimer1) clearTimeout(hintTimer1);
+  if (hintTimer2) clearTimeout(hintTimer2);
+  h.classList.add('fade');
+  h.classList.add('hidden');
 }
 
 /* =========================================================
@@ -1526,6 +1726,8 @@ function init(){
   bindInput();
 
   el('startBtn').addEventListener('click', function(){ Sfx.init(); Sfx.start(); startGame(); });
+  el('fireBtn').addEventListener('pointerdown', handleFirePress);
+  el('fireBtn').addEventListener('click', handleFirePress);
   el('pauseBtn').addEventListener('click', function(){ pauseGame(); });
   el('soundBtn').addEventListener('click', function(){ toggleSound(); });
   el('resumeBtn').addEventListener('click', function(){ resumeGame(); });
