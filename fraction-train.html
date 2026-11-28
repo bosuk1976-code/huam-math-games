@@ -1548,6 +1548,9 @@ window.FTL = (function () {
   function startGame(stage, speed) {
     state.stage = stage || 1;
     state.speed = speed || 'slow';
+    uiStage = state.stage;
+    uiSpeed = state.speed;
+    syncPicker();
     state.stationOrder = (state.stage === 1) ? shuffleCopy(FTL.STAGE1_ORDER) : FTL.STAGE1_ORDER.slice();
     state.questions = FTL.makeRound(state.stage, state.stationOrder);
     state.qi = -1;
@@ -1649,6 +1652,7 @@ window.FTL = (function () {
     var p = $('pauseOverlay'), r = $('resultOverlay');
     if (p) p.className = 'overlay';
     if (r) r.className = 'overlay';
+    syncPicker();
     var s = $('startOverlay');
     if (s) s.className = 'overlay show';
   }
@@ -1763,6 +1767,23 @@ window.FTL = (function () {
   /* ---------------- 이벤트 ---------------- */
   var uiStage = 1, uiSpeed = 'slow';
 
+  function syncPicker() {
+    var cards = $('stageCards'), i;
+    if (cards) {
+      var bs = cards.getElementsByTagName('button');
+      for (i = 0; i < bs.length; i++) {
+        bs[i].className = 'stagecard' + (parseInt(bs[i].getAttribute('data-stage'), 10) === uiStage ? ' sel' : '');
+      }
+    }
+    var chips = $('speedChips');
+    if (chips) {
+      var cs = chips.getElementsByTagName('button');
+      for (i = 0; i < cs.length; i++) {
+        cs[i].className = 'chip' + (cs[i].getAttribute('data-speed') === uiSpeed ? ' sel' : '');
+      }
+    }
+  }
+
   function bind() {
     var cards = $('stageCards');
     if (cards) {
@@ -1876,6 +1897,7 @@ window.FTL = (function () {
   updateTimerBar();
   if (elHintBtn) elHintBtn.style.visibility = 'hidden';
   bind();
+  syncPicker();
   draw();
   raf(loop);
 
