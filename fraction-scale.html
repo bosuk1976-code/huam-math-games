@@ -186,6 +186,9 @@
   .pickTrophy{font-size:clamp(2.6rem,7vw,4.2rem);line-height:1;filter:drop-shadow(0 8px 14px rgba(180,120,0,.25));animation:bobT 2.4s ease-in-out infinite}
   @keyframes bobT{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
   .pickHint{font-weight:900;color:#8a5a00;background:#fff7d6;border-radius:999px;padding:6px 16px;font-size:clamp(.82rem,1.6vw,1rem)}
+  .pickGrid{display:flex;gap:12px;justify-content:center;width:100%;max-width:760px;margin-top:14px}
+  .pickGrid .pickBtn{min-height:clamp(96px,16vh,150px);max-width:none;border-width:4px}
+  .pickGrid .pickBtn .frac{font-size:clamp(1.9rem,4.6vw,2.9rem)}
 
   /* ============ 답 고르기 ============ */
   #choiceArea{
@@ -525,8 +528,9 @@
       </div>
 
       <div id="pickStage" class="hidden">
-        <div class="pickTrophy">🏆</div>
+        <div class="pickTrophy" id="pickTrophy">🏆</div>
         <div class="pickHint" id="pickHint">가장 큰 분수를 골라 보세요!</div>
+        <div id="pickChoices" class="pickGrid"></div>
       </div>
 
       <div id="choiceArea"></div>
@@ -1152,8 +1156,9 @@ function buildPlaceChoices(q){
 }
 
 function buildPickChoices(q){
-  var wrap = $('choiceArea');
+  var wrap = $('pickChoices');
   wrap.innerHTML = '';
+  hide($('choiceArea'));
   for(var i = 0; i < q.options.length; i++){
     (function(idx){
       var b = document.createElement('button');
@@ -1175,6 +1180,7 @@ function renderQuestion(){
   hide($('feedbackPanel'));
   show($('choiceArea'));
   $('choiceArea').innerHTML = '';
+  $('pickChoices').innerHTML = '';
   resetTilt();
   setPrompt(q);
   updateHUD();
@@ -1393,7 +1399,7 @@ function pickCompareHTML(q){
 }
 
 function markPickResult(q, chosen){
-  var btns = $('choiceArea').querySelectorAll('.pickBtn');
+  var btns = document.querySelectorAll('.pickBtn');
   for(var i = 0; i < btns.length; i++){
     var idx = btns[i].getAttribute('data-idx');
     if(idx === q.answer){ btns[i].className = 'pickBtn correct'; }
@@ -1746,7 +1752,7 @@ function init(){
     if(G.locked || G.paused){ return; }
     var n = parseInt(e.key, 10);
     if(n >= 1 && n <= 4){
-      var btns = $('choiceArea').querySelectorAll('button');
+      var btns = document.querySelectorAll('.cmpBtn, .placeBtn, .pickBtn');
       if(btns[n - 1]){ btns[n - 1].click(); }
     }
   });
