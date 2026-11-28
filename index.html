@@ -158,6 +158,7 @@
     .card.explore .btn { background: #ea580c; }
     .card.bubble .btn { background: #0ea5e9; }
     .card.target .btn { background: #e11d48; }
+    .card.train .btn { background: #dc2626; }
     .coming-soon {
       background: #ffffff;
       border-radius: 22px;
@@ -199,6 +200,7 @@
         <button class="unit-btn active" role="tab" aria-selected="true" data-unit="mul">1단원 곱셈</button>
         <button class="unit-btn" role="tab" aria-selected="false" data-unit="div">2단원 나눗셈</button>
         <button class="unit-btn" role="tab" aria-selected="false" data-unit="cir">3단원 원</button>
+        <button class="unit-btn" role="tab" aria-selected="false" data-unit="frac">4단원 분수</button>
       </div>
 
       <div id="unit-mul" class="unit-panel active" role="tabpanel">
@@ -293,6 +295,18 @@
           </a>
         </div>
       </div>
+      <div id="unit-frac" class="unit-panel" role="tabpanel">
+        <div class="grid">
+          <a class="card train" href="fraction-train.html">
+            <div>
+              <div class="emoji">🚂</div>
+              <h2>분수 기차</h2>
+              <p>진분수·가분수·대분수 역으로 기차를 보내고, 가분수와 대분수를 바꿔요!</p>
+            </div>
+            <span class="btn">게임 시작하기</span>
+          </a>
+        </div>
+      </div>
     </div>
 
     <footer>1단계(기초) · 2단계(핵심) · 3단계(도전) 모두 선택 가능</footer>
@@ -309,7 +323,8 @@
       const unitPanels = {
         mul: document.getElementById('unit-mul'),
         div: document.getElementById('unit-div'),
-        cir: document.getElementById('unit-cir')
+        cir: document.getElementById('unit-cir'),
+        frac: document.getElementById('unit-frac')
       };
 
       function selectSem(sem) {
