@@ -206,7 +206,7 @@
   .stats > div{background:#f4f9ff;border-radius:13px;padding:8px 3px;text-align:center}
   .stats .sv{font-size:clamp(15px,2.5vw,22px);font-weight:900;color:#22314f;font-variant-numeric:tabular-nums}
   .stats .sk{font-size:clamp(9px,1.2vw,11px);font-weight:800;color:#8d96ab}
-  .review{max-height:36vh;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+  .review{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding-right:2px}
   .rrow{background:#f7faff;border-radius:12px;padding:8px 10px;font-size:clamp(10.5px,1.45vw,12.5px);line-height:1.42}
   .rrow .rq{font-weight:900;color:#22314f;word-break:keep-all}
   .rrow .ra{color:#5a6784;font-weight:800;margin-top:2px}
@@ -251,7 +251,7 @@
 
   <!-- 기차 화면 -->
   <div id="stageWrap">
-    <canvas id="cv" width="960" height="440" aria-label="분수 기차 놀이 화면"></canvas>
+    <canvas id="cv" width="960" height="400" aria-label="분수 기차 놀이 화면"></canvas>
     <div id="banner"></div>
   </div>
 
@@ -275,13 +275,13 @@
       <button class="stagecard sel" type="button" data-stage="1">
         <div class="lv">1단계 · 기초</div>
         <div class="tt">분수 역 찾기</div>
-        <div class="ds">진분수 · 가분수 · 대분수<br>알맞은 역으로 보내요</div>
+        <div class="ds">분수 세 종류를 구별해요<br>알맞은 역으로 보내요</div>
         <div class="ex">3/5 · 7/4 · 4/4 · 1과 2/3</div>
       </button>
       <button class="stagecard" type="button" data-stage="2">
         <div class="lv">2단계 · 핵심</div>
         <div class="tt">가분수 ↔ 대분수</div>
-        <div class="ds">서로 바꾸는 문제<br>막대 그림 힌트가 있어요</div>
+        <div class="ds">가분수 ↔ 대분수 바꾸기<br>막대 그림 힌트와 함께</div>
         <div class="ex">7/4 → 1과 3/4<br>2와 1/3 → 7/3</div>
       </button>
       <button class="stagecard" type="button" data-stage="3">
@@ -364,6 +364,7 @@ window.FTL = (function () {
     return a || 1;
   }
   function josa(num, withB, noB) { return BATCHIM[num % 10] ? withB : noB; }
+  function gwa(num) { return BATCHIM[num % 10] ? '과' : '와'; }
 
   /* 분수/자연수 값 객체: 값 비교는 num/den 교차곱으로 정확히 한다 */
   function fr(w, n, d) { return { kind: 'frac', w: w || 0, n: n, d: d, num: (w || 0) * d + n, den: d }; }
@@ -391,7 +392,7 @@ window.FTL = (function () {
     if (!o) return '';
     if (o.kind === 'nat') return String(o.v);
     if (o.kind === 'label') return o.label;
-    return (o.w > 0 ? o.w + '과 ' : '') + o.n + '/' + o.d;
+    return (o.w > 0 ? o.w + gwa(o.w) + ' ' : '') + o.n + '/' + o.d;
   }
 
   /* 보기 4개 만들기: 정답 + 서로 다른 오답(값이 같은 것 제외) */
@@ -452,7 +453,7 @@ window.FTL = (function () {
         explain = "'" + s + "'는 분자 " + n + ", 분모 " + d + '. 분자가 분모보다 크니까 가분수예요! (크거나 같으면 가분수)';
       }
     } else {
-      explain = "'" + s + "'는 자연수 " + w + '과 진분수 ' + n + '/' + d + '로 이루어져 있어요. 그래서 대분수예요.';
+      explain = "'" + s + "'는 자연수 " + w + gwa(w) + ' 진분수 ' + n + '/' + d + '로 이루어져 있어요. 그래서 대분수예요.';
     }
     return {
       kind: 'classify', sub: kind,
@@ -480,8 +481,8 @@ window.FTL = (function () {
       ];
       prompt = '가분수를 대분수로 바꾸면?';
       sign = { kind: 'frac', w: 0, n: num, d: d };
-      explain = num + ' ÷ ' + d + ' = ' + w + ' … ' + n + '. 몫 ' + w + '은 자연수, 나머지 ' + n + '은 분자로! 그래서 ' +
-        num + '/' + d + ' = ' + w + '과 ' + n + '/' + d + '예요.';
+      explain = num + ' ÷ ' + d + ' = ' + w + ' … ' + n + '. 몫 ' + w + josa(w, '은', '는') + ' 자연수, 나머지 ' + n + josa(n, '은', '는') +
+        ' 분자로! 그래서 ' + num + '/' + d + ' = ' + w + gwa(w) + ' ' + n + '/' + d + '예요.';
     } else {
       w = big ? rndInt(3, 6) : rndInt(2, 5);
       n = rndInt(1, d - 1);
@@ -493,8 +494,8 @@ window.FTL = (function () {
       ];
       prompt = '대분수를 가분수로 바꾸면?';
       sign = { kind: 'frac', w: w, n: n, d: d };
-      explain = '자연수 ' + w + ' × 분모 ' + d + ' = ' + (w * d) + ', 여기에 분자 ' + n + '을 더하면 ' +
-        num + '. 분모는 그대로 ' + d + '! 그래서 ' + w + '과 ' + n + '/' + d + ' = ' + num + '/' + d + '예요.';
+      explain = '자연수 ' + w + ' × 분모 ' + d + ' = ' + (w * d) + ', 여기에 분자 ' + n + josa(n, '을', '를') + ' 더하면 ' +
+        num + '. 분모는 그대로 ' + d + '! 그래서 ' + w + gwa(w) + ' ' + n + '/' + d + ' = ' + num + '/' + d + '예요.';
     }
     var res = assemble(correct, cands, 4);
     return {
@@ -519,7 +520,7 @@ window.FTL = (function () {
       sign: { kind: 'eq', w: w, d: d },
       signText: w + ' = ?/' + d,
       options: res.options, answer: res.answer,
-      explain: '1은 ' + d + '/' + d + '예요. ' + w + '은 ' + d + '/' + d + '가 ' + w + '개 모인 수이니까 ' +
+      explain: '1은 ' + d + '/' + d + '예요. ' + w + josa(w, '은', '는') + ' ' + d + '/' + d + '가 ' + w + '개 모인 수이니까 ' +
         '(' + w + ' × ' + d + ')/' + d + ' = ' + (w * d) + '/' + d + '예요.',
       hint: { kind: 'bars', w: w, n: 0, d: d }
     };
@@ -668,7 +669,7 @@ window.FTL = (function () {
   'use strict';
 
   var FTL = window.FTL;
-  var W = 960, H = 440;
+  var W = 960, H = 400;
   var TOTAL_Q = 10, MAX_HEARTS = 5;
   var FONT = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
 
@@ -813,12 +814,12 @@ window.FTL = (function () {
   })();
 
   var flowers = [
-    { x: 40, y: 372, c: '#ff8fab' }, { x: 120, y: 404, c: '#ffd166' },
-    { x: 196, y: 366, c: '#c8a2ff' }, { x: 268, y: 414, c: '#ff8fab' },
-    { x: 350, y: 386, c: '#8fd6ff' }, { x: 470, y: 410, c: '#ffd166' },
-    { x: 556, y: 372, c: '#c8a2ff' }, { x: 640, y: 404, c: '#ff8fab' },
-    { x: 726, y: 380, c: '#ffd166' }, { x: 812, y: 416, c: '#8fd6ff' },
-    { x: 890, y: 376, c: '#c8a2ff' }, { x: 936, y: 406, c: '#ffd166' }
+    { x: 40, y: 360, c: '#ff8fab' }, { x: 120, y: 388, c: '#ffd166' },
+    { x: 196, y: 356, c: '#c8a2ff' }, { x: 268, y: 390, c: '#ff8fab' },
+    { x: 350, y: 370, c: '#8fd6ff' }, { x: 470, y: 390, c: '#ffd166' },
+    { x: 556, y: 358, c: '#c8a2ff' }, { x: 640, y: 386, c: '#ff8fab' },
+    { x: 726, y: 364, c: '#ffd166' }, { x: 812, y: 392, c: '#8fd6ff' },
+    { x: 890, y: 360, c: '#c8a2ff' }, { x: 936, y: 388, c: '#ffd166' }
   ];
 
   var train = {
@@ -852,7 +853,9 @@ window.FTL = (function () {
   function drawSky() {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, H);
-    /* 해 */
+  }
+
+  function drawSun() {
     ctx.save();
     ctx.translate(842, 68);
     var g = ctx.createRadialGradient(0, 0, 12, 0, 0, 74);
@@ -867,6 +870,11 @@ window.FTL = (function () {
     ctx.strokeStyle = '#f2b705'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, 1, 12, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
     ctx.restore();
+  }
+
+  function drawCloudsLayer() {
+    drawClouds();
+    drawSun();
   }
 
   function drawClouds() {
@@ -1033,7 +1041,7 @@ window.FTL = (function () {
       ctx.fillText(wTxt, x, cy + 1);
       x += ww + gap;
       ctx.font = 'bold ' + Math.round(size * 0.32) + 'px ' + FONT;
-      ctx.fillText('과', x, cy + wholeFs * 0.2);
+      ctx.fillText(gwaOf(w), x, cy + wholeFs * 0.2);
       x += gw + gap;
     }
     var fx = x + fw / 2;
@@ -1055,21 +1063,21 @@ window.FTL = (function () {
       ctx.fillStyle = '#22314f';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
-      ctx.font = 'bold 40px ' + FONT;
+      ctx.font = 'bold 44px ' + FONT;
       var wW = ctx.measureText(wTxt).width;
-      ctx.font = 'bold 30px ' + FONT;
+      ctx.font = 'bold 32px ' + FONT;
       var eqW = ctx.measureText(eqTxt).width;
-      var fSize = 42, fFs = Math.round(fSize * 0.5);
+      var fSize = 46, fFs = Math.round(fSize * 0.5);
       ctx.font = 'bold ' + fFs + 'px ' + FONT;
       var qW = ctx.measureText('?').width, dW = ctx.measureText(String(s.d)).width;
-      var fw = Math.max(qW, dW, fFs * 0.85);
-      var gap = 7;
+      var fw = Math.max(qW, dW, fFs * 0.9);
+      var gap = 11;
       var total = wW + gap + eqW + gap + fw;
       var x0 = cx - total / 2;
       ctx.textAlign = 'left';
-      ctx.font = 'bold 40px ' + FONT;
+      ctx.font = 'bold 44px ' + FONT;
       ctx.fillText(wTxt, x0, cy + 1);
-      ctx.font = 'bold 30px ' + FONT;
+      ctx.font = 'bold 32px ' + FONT;
       ctx.fillText(eqTxt, x0 + wW + gap, cy + 1);
       drawFrac(x0 + wW + gap + eqW + gap + fw / 2, cy, fSize, 0, '?', s.d, '#22314f');
     } else {
@@ -1237,7 +1245,7 @@ window.FTL = (function () {
   function draw() {
     if (!ctx) return;
     drawSky();
-    drawClouds();
+    drawCloudsLayer();
     drawHills();
     drawGround();
     drawSignal();
@@ -1306,12 +1314,17 @@ window.FTL = (function () {
     elTimerFill.className = (pct < 32) ? 'warn' : '';
   }
 
+  function gwaOf(w) {
+    var B = { 0: 1, 1: 1, 3: 1, 6: 1, 7: 1, 8: 1 };
+    return B[w % 10] ? '과' : '와';
+  }
+
   function fracHTML(o) {
     if (!o) return '';
     if (o.kind === 'nat') return '<span class="whole">' + o.v + '</span>';
     if (o.kind === 'label') return o.label;
     var h = '<span class="mx">';
-    if (o.w > 0) h += '<span class="whole">' + o.w + '</span><span class="gwa">과</span>';
+    if (o.w > 0) h += '<span class="whole">' + o.w + '</span><span class="gwa">' + gwaOf(o.w) + '</span>';
     h += '<span class="fr"><u class="num">' + o.n + '</u><u class="den">' + o.d + '</u></span></span>';
     return h;
   }
@@ -1332,6 +1345,7 @@ window.FTL = (function () {
         html += '<span class="disp">' + o.label + ' 역</span><span class="note">' + o.note + '</span>';
       } else {
         html += '<span class="disp">' + fracHTML(o) + '</span>';
+        if (o.kind === 'nat') html += '<span class="note">자연수</span>';
       }
       b.innerHTML = html;
       elStations.appendChild(b);
@@ -1365,6 +1379,7 @@ window.FTL = (function () {
     if (!q.hint) {
       elHintPanel.className = '';
       elHintPanel.innerHTML = '';
+      if (elHintBtn) elHintBtn.style.visibility = 'hidden';
       return;
     }
     elHintPanel.innerHTML = barsHTML(q.hint);
@@ -1566,7 +1581,7 @@ window.FTL = (function () {
     state.endReason = reason;
     var acc = state.answeredCount ? Math.round(100 * state.correctCount / state.answeredCount) : 0;
     var allClear = (reason === 'clear' && state.correctCount === TOTAL_Q);
-    var hero = reason === 'hearts' ? '💧' : (allClear ? '🏆' : '🎉');
+    var hero = reason === 'hearts' ? '💔' : (allClear ? '🏆' : '🎉');
     var title = reason === 'hearts' ? '하트를 모두 잃었어요' : (allClear ? '완벽해요! 기차 여행 성공!' : '기차 여행 완료!');
     var sub = FTL.STAGE_NAME[state.stage] + ' · ' + SPEEDS[state.speed].label;
 
