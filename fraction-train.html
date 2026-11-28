@@ -106,10 +106,11 @@
   #hintPanel.on{display:block}
   .hlab{display:flex;align-items:center;gap:4px;font-weight:900;font-size:clamp(10.5px,1.4vw,13px);color:#a9741a;flex-wrap:wrap}
   .bars{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-  .bar{display:flex;flex:1 1 120px;min-width:86px;height:24px;border:2px solid #f0a93b;border-radius:7px;overflow:hidden;background:#fffdf5}
-  .cell{flex:1 1 0;border-right:1px dashed #f2cf95}
+  .bar{display:flex;flex:1 1 120px;min-width:80px;height:28px;border:2px solid #eda02c;border-radius:7px;overflow:hidden;background:#fffdf6}
+  .cell{flex:1 1 0;border-right:1.5px dashed #e0b064}
   .cell:last-child{border-right:none}
   .cell.on{background:#ffd15c}
+  .cell.on + .cell{border-left:1.5px solid #e8a93c}
   .hcap{margin-top:5px;font-size:clamp(10px,1.3vw,12px);font-weight:800;color:#8d96ab}
 
   /* ---------- 역 버튼 ---------- */
@@ -680,6 +681,11 @@ window.FTL = (function () {
     fast: { label: '빠르게', limit: 10 }
   };
   var STAGE_SHORT = { 1: '분수 역', 2: '가분수 ↔ 대분수', 3: '자연수와 분수' };
+  var KIND_LABEL = {
+    classify: '분수 역 찾기', i2m: '가분수 → 대분수', m2i: '대분수 → 가분수',
+    nat2frac: '자연수 → 분수', frac2nat: '분수 → 자연수',
+    compareMax: '크기 비교', compareMin: '크기 비교', pick: '가분수 찾기'
+  };
   var PRAISE = ['정답!', '딩동댕!', '멋져요!', '최고예요!', '척척박사!', '기차 출발!'];
 
   function $(id) { return document.getElementById(id); }
@@ -1404,7 +1410,7 @@ window.FTL = (function () {
   /* ---------------- 문제 진행 ---------------- */
   function renderPrompt(q) {
     if (elQNo) elQNo.textContent = '문제 ' + (state.qi + 1) + ' / ' + TOTAL_Q;
-    if (elQKind) elQKind.textContent = FTL.STAGE_NAME[state.stage];
+    if (elQKind) elQKind.textContent = KIND_LABEL[q.kind] || FTL.STAGE_NAME[state.stage];
     if (elQText) {
       elQText.textContent = q.prompt;
       elQText.className = '';
@@ -1868,6 +1874,7 @@ window.FTL = (function () {
   buildHearts();
   updateHUD();
   updateTimerBar();
+  if (elHintBtn) elHintBtn.style.visibility = 'hidden';
   bind();
   draw();
   raf(loop);
